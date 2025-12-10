@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Energy Flow - PMO Admin Dashboard Simulator v7</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    input:focus, select:focus { border-color: rgba(34, 197, 94, 0.5) !important; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1); outline: none; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(30, 41, 35, 0.5); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(34, 197, 94, 0.3); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 197, 94, 0.5); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const Icon = ({ name, size = 20, color = 'currentColor' }) => {
+      const icons = {
+        zap: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+        sun: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
+        home: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+        building: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>,
+        store: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+        factory: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>,
+        users: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+        activity: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+        coins: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>,
+        wallet: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>,
+        leaf: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>,
+        download: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+        plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+        trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
+        check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+        clock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+        arrowRight: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+        arrowDown: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>,
+        refresh: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>,
+        shield: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+        trendingUp: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
+        barChart: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>,
+        fileText: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+        piggyBank: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg>,
+        send: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+        flame: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>,
+        database: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>,
+      };
+      return icons[name] || null;
+    };
+
+    // Fonction pour calculer les données d'un mois
+    const calculerMois = (production, prixKwh, commission, apyTier1, apyTier2, dureePlacement, splitActionVerte, totalMembres) => {
+      // EFT: mint = burn (constante basée sur la production du cycle)
+      const eft = production * 1000;
+      
+      // Paiement conso = production × prix (tout est consommé dans le modèle simplifié historique)
+      const paiementConsoBrut = production * 1000 * prixKwh;
+      const commissionConso = paiementConsoBrut * (commission / 100);
+      const paiementConsoTotal = paiementConsoBrut + commissionConso;
+      
+      // Paiement prod = production × prix - commission
+      const paiementProdBrut = production * 1000 * prixKwh;
+      const commissionProd = paiementProdBrut * (commission / 100);
+      const paiementProdNet = paiementProdBrut - commissionProd;
+      
+      // DeFi Tier 1
+      const capitalTier1 = paiementConsoTotal;
+      const interetsTier1 = capitalTier1 * (apyTier1 / 100) * (dureePlacement / 365);
+      
+      // DeFi Tier 2
+      const partProjetSecurisee = capitalTier1 - interetsTier1;
+      const capitalTier2 = interetsTier1 + partProjetSecurisee;
+      const interetsTier2 = capitalTier2 * (apyTier2 / 100) * (dureePlacement / 365);
+      
+      // Action Verte
+      const actionVerte = interetsTier2 * (splitActionVerte / 100);
+      
+      return {
+        eft,
+        paiementConso: paiementConsoBrut,
+        paiementProd: paiementProdNet,
+        interetsTier1,
+        interetsTier2,
+        actionVerte
+      };
+    };
+
+    function EnergyFlowSimulator() {
+      const [producteurs, setProducteurs] = useState([
+        { id: 1, nom: "Ferme solaire Les Music", type: "commercial", production: 181.2 },
+        { id: 2, nom: "Résidence Le Soleil", type: "residentiel", production: 169.8 },
+        { id: 3, nom: "Maison Martin", type: "residentiel", production: 15.2 },
+        { id: 4, nom: "Atelier Durand", type: "commercial", production: 11.2 }
+      ]);
+
+      const [consommateurs, setConsommateurs] = useState([
+        { id: 1, categorie: "PME", nombre: 12, consommation: 220.0, icon: "factory" },
+        { id: 2, categorie: "Commerces", nombre: 24, consommation: 80.0, icon: "store" },
+        { id: 3, categorie: "Résidences collectives", nombre: 8, consommation: 52.0, icon: "building" },
+        { id: 4, categorie: "Maisons individuelles", nombre: 217, consommation: 77.2, icon: "home" }
+      ]);
+
+      const [params, setParams] = useState({
+        prixKwh: 0.142,
+        abonnement: 2.00,
+        commission: 5,
+        apyTier1: 4.5,
+        apyMorpho: 4.2,
+        apyFluid: 3.8,
+        apyAngle: 4.0,
+        dureePlacement: 30,
+        splitActionVerte: 30,
+        tresorerieInitiale: 100000,
+        prixOA: 0.04,
+        prixReseau: 0.25
+      });
+
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [moisActuel] = useState('Novembre 2025');
+      const [cleEnedisEnvoyee, setCleEnedisEnvoyee] = useState(false);
+
+      // Historique avec données de base
+      const historiqueBase = [
+        { mois: "Novembre 2025", production: 377.4, prixKwh: 0.142 },
+        { mois: "Octobre 2025", production: 352.1, prixKwh: 0.140 },
+        { mois: "Septembre 2025", production: 398.6, prixKwh: 0.138 },
+        { mois: "Août 2025", production: 421.3, prixKwh: 0.136 },
+        { mois: "Juillet 2025", production: 445.8, prixKwh: 0.135 },
+        { mois: "Juin 2025", production: 389.2, prixKwh: 0.138 }
+      ];
+
+      const calculs = useMemo(() => {
+        const totalProducteurs = producteurs.length;
+        const totalConsommateurs = consommateurs.reduce((acc, c) => acc + c.nombre, 0);
+        const totalMembres = totalProducteurs + totalConsommateurs;
+        
+        const productionTotale = producteurs.reduce((acc, p) => acc + p.production, 0);
+        const consommationTotale = consommateurs.reduce((acc, c) => acc + c.consommation, 0);
+        
+        const modeAllocation = consommationTotale <= productionTotale ? 'full' : 'prorata';
+        const tauxAllocation = modeAllocation === 'full' ? 100 : (productionTotale / consommationTotale) * 100;
+        const deficit = Math.max(0, consommationTotale - productionTotale);
+        const energieAllouee = Math.min(productionTotale, consommationTotale);
+        
+        const cleRepartition = consommateurs.map(c => {
+          const besoinParMembre = c.consommation / c.nombre;
+          const partAlloueeParMembre = besoinParMembre * (tauxAllocation / 100);
+          const partTotaleAllouee = partAlloueeParMembre * c.nombre;
+          const reductionParMembre = besoinParMembre - partAlloueeParMembre;
+          
+          return {
+            categorie: c.categorie,
+            nombre: c.nombre,
+            besoinTotal: c.consommation,
+            besoinParMembre,
+            partAlloueeParMembre,
+            partTotaleAllouee,
+            reductionParMembre,
+            tauxAllocation,
+            pourcentageDuTotal: (partTotaleAllouee / energieAllouee) * 100
+          };
+        });
+        
+        const surplusProduction = Math.max(0, productionTotale - consommationTotale);
+        const eftMintes = productionTotale * 1000;
+        const eftBurnes = energieAllouee * 1000;
+        
+        // Flux consommateurs (énergie allouée + commission conso + TOUS les abonnements)
+        const montantBrutConso = energieAllouee * 1000 * params.prixKwh;
+        const commissionConso = montantBrutConso * (params.commission / 100);
+        const abonnementsTotaux = totalMembres * params.abonnement; // Tous les abonnements prélevés ici
+        const montantTotalConso = montantBrutConso + commissionConso;
+        
+        // Flux producteurs (production × prix - commission, PAS d'abonnement ici)
+        const montantBrutProd = productionTotale * 1000 * params.prixKwh;
+        const commissionProd = montantBrutProd * (params.commission / 100);
+        const montantNetProd = montantBrutProd - commissionProd;
+        
+        const revenuSurplusOA = surplusProduction * 1000 * params.prixOA;
+        
+        // Tier 1
+        const capitalTier1 = montantTotalConso;
+        const rendementTier1 = capitalTier1 * (params.apyTier1 / 100) * (params.dureePlacement / 365);
+        const partProjetSecurisee = capitalTier1 - rendementTier1;
+        
+        // APY Tier 2 avec redistribution
+        const protocoles = [
+          { nom: 'Morpho', apy: params.apyMorpho, poids: 40 },
+          { nom: 'Fluid', apy: params.apyFluid, poids: 30 },
+          { nom: 'Angle', apy: params.apyAngle, poids: 30 }
+        ];
+        
+        const protocolesActifs = protocoles.filter(p => p.apy > 0);
+        const poidsTotal = protocolesActifs.reduce((acc, p) => acc + p.poids, 0);
+        
+        let apyTier2 = 0;
+        let splitDetails = [];
+        
+        if (poidsTotal > 0) {
+          protocolesActifs.forEach(p => {
+            const poidsAjuste = (p.poids / poidsTotal) * 100;
+            apyTier2 += p.apy * (poidsAjuste / 100);
+            splitDetails.push({ nom: p.nom, apy: p.apy, poids: poidsAjuste });
+          });
+        }
+        
+        // Tier 2
+        const capitalTier2 = rendementTier1 + partProjetSecurisee;
+        const rendementTier2 = capitalTier2 * (apyTier2 / 100) * (params.dureePlacement / 365);
+        
+        const montantActionVerte = rendementTier2 * (params.splitActionVerte / 100);
+        
+        const nftProducteurs = totalProducteurs;
+        const nftConsommateurs = totalConsommateurs;
+        const nftTotal = nftProducteurs + nftConsommateurs;
+        
+        const revenusCommissions = commissionConso + commissionProd;
+        
+        // Calculer l'historique avec les formules correctes
+        const historique = historiqueBase.map(h => {
+          const calc = calculerMois(
+            h.production, 
+            h.prixKwh, 
+            params.commission, 
+            params.apyTier1, 
+            apyTier2, 
+            params.dureePlacement, 
+            params.splitActionVerte,
+            totalMembres
+          );
+          return {
+            ...h,
+            ...calc,
+            statut: "complet"
+          };
+        });
+        
+        const commissionsAccumulees = historique.reduce((acc, h) => {
+          const commConso = h.paiementConso * (params.commission / 100);
+          const commProd = (h.production * 1000 * h.prixKwh) * (params.commission / 100);
+          return acc + commConso + commProd;
+        }, 0) + revenusCommissions;
+        
+        const tresorerieDisponible = params.tresorerieInitiale + commissionsAccumulees;
+        
+        const economieVsReseau = ((params.prixReseau - params.prixKwh) / params.prixReseau) * 100;
+        const gainVsOA = ((params.prixKwh - params.prixOA) / params.prixOA) * 100;
+        const delaiPaiement = 35;
+        const reductionDelai = 365 - delaiPaiement;
+        
+        return {
+          totalProducteurs, totalConsommateurs, totalMembres,
+          productionTotale, consommationTotale, energieAllouee, surplusProduction,
+          modeAllocation, tauxAllocation, deficit,
+          eftMintes, eftBurnes,
+          cleRepartition,
+          montantBrutConso, commissionConso, montantTotalConso, abonnementsTotaux,
+          montantBrutProd, commissionProd, montantNetProd,
+          revenuSurplusOA,
+          partProjetSecurisee, capitalTier1, rendementTier1,
+          apyTier2, capitalTier2, rendementTier2, splitDetails,
+          montantActionVerte,
+          nftProducteurs, nftConsommateurs, nftTotal,
+          commissionsAccumulees, tresorerieDisponible, revenusCommissions,
+          economieVsReseau, gainVsOA, delaiPaiement, reductionDelai,
+          historique
+        };
+      }, [producteurs, consommateurs, params]);
+
+      const addProducteur = () => {
+        const newId = Math.max(...producteurs.map(p => p.id), 0) + 1;
+        setProducteurs([...producteurs, { id: newId, nom: "Nouveau producteur", type: "residentiel", production: 0 }]);
+      };
+
+      const removeProducteur = (id) => {
+        if (producteurs.length > 1) setProducteurs(producteurs.filter(p => p.id !== id));
+      };
+
+      const updateProducteur = (id, field, value) => {
+        setProducteurs(producteurs.map(p => p.id === id ? { ...p, [field]: field === 'production' ? parseFloat(value) || 0 : value } : p));
+      };
+
+      const updateConsommateur = (id, field, value) => {
+        setConsommateurs(consommateurs.map(c => c.id === id ? { ...c, [field]: parseFloat(value) || 0 } : c));
+      };
+
+      const updateParam = (field, value) => {
+        setParams({ ...params, [field]: parseFloat(value) || 0 });
+      };
+
+      const envoyerCleEnedis = () => {
+        setCleEnedisEnvoyee(true);
+        setTimeout(() => setCleEnedisEnvoyee(false), 3000);
+      };
+
+      const exportCSV = () => {
+        const headers = ['Mois', 'Production (MWh)', 'Prix kWh (€)', 'EFT Mint/Burn', 'Paiement Conso (€)', 'Paiement Prod (€)', 'Intérêts Tier 1 (€)', 'Intérêts Tier 2 (€)', 'Action Verte (€)', 'Statut'];
+        const rows = calculs.historique.map(h => [h.mois, h.production, h.prixKwh, h.eft, h.paiementConso.toFixed(2), h.paiementProd.toFixed(2), h.interetsTier1.toFixed(2), h.interetsTier2.toFixed(2), h.actionVerte.toFixed(2), h.statut]);
+        const csvContent = [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `energy_flow_historique_${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+      };
+
+      const formatNumber = (n, decimals = 0) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
+      const formatCurrency = (n, decimals = 2) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
+      const formatEURC = (n, decimals = 2) => formatNumber(n, decimals) + ' EURC';
+
+      const getIconForCategory = (icon) => {
+        const map = { factory: 'factory', store: 'store', building: 'building', home: 'home' };
+        return <Icon name={map[icon] || 'zap'} size={16} />;
+      };
+
+      const s = {
+        container: { minHeight: '100vh', background: 'linear-gradient(135deg, #0a0f0d 0%, #0d1510 50%, #0a0f0d 100%)', color: '#e2e8f0', padding: '24px' },
+        header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', paddingBottom: '24px', borderBottom: '1px solid rgba(34, 197, 94, 0.2)' },
+        logo: { display: 'flex', alignItems: 'center', gap: '16px' },
+        logoIcon: { width: '56px', height: '56px', background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 32px rgba(34, 197, 94, 0.3)' },
+        logoText: { fontSize: '28px', fontWeight: '700', background: 'linear-gradient(135deg, #22c55e 0%, #4ade80 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' },
+        logoSubtext: { fontSize: '12px', color: '#64748b', letterSpacing: '2px', textTransform: 'uppercase' },
+        tabs: { display: 'flex', gap: '8px', background: 'rgba(15, 23, 20, 0.8)', padding: '6px', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.15)' },
+        tab: { padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', transition: 'all 0.2s ease', fontSize: '14px', fontWeight: '500', border: 'none', background: 'transparent', color: '#94a3b8' },
+        tabActive: { background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)', color: '#ffffff', boxShadow: '0 4px 16px rgba(34, 197, 94, 0.3)' },
+        card: { background: 'rgba(15, 23, 20, 0.9)', borderRadius: '16px', padding: '24px', border: '1px solid rgba(34, 197, 94, 0.15)', backdropFilter: 'blur(10px)', marginBottom: '16px' },
+        cardHeader: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' },
+        cardIcon: { width: '40px', height: '40px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+        cardTitle: { fontSize: '16px', fontWeight: '600', color: '#e2e8f0' },
+        cardSubtitle: { fontSize: '12px', color: '#64748b' },
+        kpiValue: { fontSize: '32px', fontWeight: '700', lineHeight: '1.1' },
+        kpiUnit: { fontSize: '14px', color: '#64748b', marginLeft: '4px' },
+        grid5: { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px', marginBottom: '24px' },
+        grid4: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' },
+        grid3: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' },
+        grid2: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '24px' },
+        input: { width: '100%', padding: '10px 14px', background: 'rgba(30, 41, 35, 0.8)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '8px', color: '#e2e8f0', fontSize: '14px' },
+        select: { width: '100%', padding: '10px 14px', background: 'rgba(30, 41, 35, 0.8)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '8px', color: '#e2e8f0', fontSize: '14px', cursor: 'pointer' },
+        button: { padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', transition: 'all 0.2s ease', fontSize: '14px', fontWeight: '500', border: 'none', display: 'flex', alignItems: 'center', gap: '8px' },
+        buttonPrimary: { background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)', color: '#ffffff' },
+        buttonSecondary: { background: 'rgba(59, 130, 246, 0.2)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.3)' },
+        buttonDanger: { background: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.3)' },
+        table: { width: '100%', borderCollapse: 'separate', borderSpacing: '0 8px' },
+        th: { textAlign: 'left', padding: '12px 16px', fontSize: '11px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' },
+        td: { padding: '14px', background: 'rgba(30, 41, 35, 0.5)', fontSize: '13px' },
+        badge: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '500' },
+        badgeSuccess: { background: 'rgba(34, 197, 94, 0.2)', color: '#22c55e' },
+        flowArrow: { display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22c55e' },
+        tierBox: { background: 'rgba(30, 41, 35, 0.6)', borderRadius: '12px', padding: '20px', border: '1px solid rgba(34, 197, 94, 0.1)' }
+      };
+
+      const renderDashboard = () => (
+        <div>
+          {/* KPIs */}
+          <div style={s.grid5}>
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="zap" size={20} color="#22c55e" /></div>
+                <div><div style={s.cardTitle}>Production</div><div style={s.cardSubtitle}>Ce mois</div></div>
+              </div>
+              <div style={{ ...s.kpiValue, color: '#22c55e', fontSize: '28px' }}>{formatNumber(calculs.productionTotale, 1)}<span style={s.kpiUnit}>MWh</span></div>
+            </div>
+
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="database" size={20} color="#22c55e" /></div>
+                <div><div style={s.cardTitle}>EFT Mintés</div><div style={s.cardSubtitle}>1 kWh = 1 EFT</div></div>
+              </div>
+              <div style={{ ...s.kpiValue, color: '#22c55e', fontSize: '28px' }}>{formatNumber(calculs.eftMintes)}</div>
+            </div>
+
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(59, 130, 246, 0.2)' }}><Icon name="activity" size={20} color="#3b82f6" /></div>
+                <div><div style={s.cardTitle}>Conso. Allouée</div><div style={s.cardSubtitle}>Autoconsommation</div></div>
+              </div>
+              <div style={{ ...s.kpiValue, color: '#3b82f6', fontSize: '28px' }}>{formatNumber(calculs.energieAllouee, 1)}<span style={s.kpiUnit}>MWh</span></div>
+            </div>
+
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(245, 158, 11, 0.2)' }}><Icon name="coins" size={20} color="#f59e0b" /></div>
+                <div><div style={s.cardTitle}>Prix Local</div><div style={s.cardSubtitle}>Voté DAO</div></div>
+              </div>
+              <div style={{ ...s.kpiValue, color: '#f59e0b', fontSize: '28px' }}>{params.prixKwh.toFixed(3)}<span style={s.kpiUnit}>€/kWh</span></div>
+            </div>
+
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(168, 85, 247, 0.2)' }}><Icon name="users" size={20} color="#a855f7" /></div>
+                <div><div style={s.cardTitle}>Membres PMO</div><div style={s.cardSubtitle}>{calculs.totalProducteurs} prod. / {calculs.totalConsommateurs} conso.</div></div>
+              </div>
+              <div style={{ ...s.kpiValue, color: '#a855f7', fontSize: '28px' }}>{formatNumber(calculs.totalMembres)}</div>
+            </div>
+          </div>
+
+          {/* Producteurs et Consommateurs */}
+          <div style={s.grid2}>
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(245, 158, 11, 0.2)' }}><Icon name="sun" size={20} color="#f59e0b" /></div>
+                <div><div style={s.cardTitle}>Producteurs ({calculs.totalProducteurs})</div><div style={s.cardSubtitle}>Production: {formatNumber(calculs.productionTotale, 1)} MWh</div></div>
+              </div>
+              {producteurs.map((p) => (
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', marginBottom: '8px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: p.type === 'commercial' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(34, 197, 94, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={p.type === 'commercial' ? 'building' : 'home'} size={16} color={p.type === 'commercial' ? '#f59e0b' : '#22c55e'} />
+                  </div>
+                  <div style={{ flex: 1 }}><div style={{ fontSize: '14px', fontWeight: '500' }}>{p.nom}</div></div>
+                  <div style={{ textAlign: 'right' }}><div style={{ fontSize: '16px', fontWeight: '600', color: '#f59e0b' }}>{formatNumber(p.production, 1)} MWh</div><div style={{ fontSize: '12px', color: '#64748b' }}>{((p.production / calculs.productionTotale) * 100).toFixed(1)}%</div></div>
+                </div>
+              ))}
+              <div style={{ marginTop: '16px', padding: '12px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: '600' }}>TOTAL PRODUCTEURS</span>
+                <span style={{ fontWeight: '700', color: '#22c55e' }}>{formatNumber(calculs.productionTotale, 1)} MWh</span>
+              </div>
+            </div>
+
+            <div style={s.card}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(59, 130, 246, 0.2)' }}><Icon name="zap" size={20} color="#3b82f6" /></div>
+                <div>
+                  <div style={s.cardTitle}>Consommateurs ({calculs.totalConsommateurs})</div>
+                  <div style={s.cardSubtitle}>Besoin total: {formatNumber(calculs.consommationTotale, 1)} MWh</div>
+                </div>
+              </div>
+              
+              <div style={{ marginBottom: '16px', padding: '12px', background: calculs.modeAllocation === 'full' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)', borderRadius: '8px', border: `1px solid ${calculs.modeAllocation === 'full' ? 'rgba(34, 197, 94, 0.3)' : 'rgba(245, 158, 11, 0.3)'}` }}>
+                {calculs.modeAllocation === 'full' ? (
+                  <div style={{ fontSize: '12px', color: '#22c55e' }}>✓ ΣConsommation ≤ ΣProduction → <strong>Allocation 100%</strong></div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: '12px', color: '#f59e0b', marginBottom: '8px' }}>⚠ ΣConsommation ({formatNumber(calculs.consommationTotale, 1)} MWh) {'>'} ΣProduction ({formatNumber(calculs.productionTotale, 1)} MWh) → <strong>Prorata équitable</strong></div>
+                    <div style={{ fontSize: '13px', color: '#e2e8f0' }}>Déficit: <strong>{formatNumber(calculs.deficit, 1)} MWh</strong> | Taux: <strong style={{ color: '#f59e0b' }}>{calculs.tauxAllocation.toFixed(2)}%</strong></div>
+                  </>
+                )}
+              </div>
+
+              {calculs.cleRepartition.map((c, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', marginBottom: '8px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>{getIconForCategory(consommateurs[idx].icon)}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '14px', fontWeight: '500' }}>{c.categorie} <span style={{ color: '#64748b', fontSize: '12px' }}>({c.nombre})</span></div>
+                    <div style={{ fontSize: '11px', color: '#64748b' }}>
+                      {formatNumber(c.besoinParMembre * 1000, 0)} → <span style={{ color: calculs.modeAllocation === 'full' ? '#22c55e' : '#f59e0b' }}>{formatNumber(c.partAlloueeParMembre * 1000, 0)} kWh/membre</span>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '16px', fontWeight: '600', color: '#3b82f6' }}>{formatNumber(c.partTotaleAllouee, 2)} MWh</div>
+                  </div>
+                </div>
+              ))}
+              
+              <div style={{ marginTop: '16px', padding: '12px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: '600' }}>TOTAL ALLOUÉ</span>
+                <span style={{ fontWeight: '700', color: '#3b82f6' }}>{formatNumber(calculs.energieAllouee, 1)} MWh</span>
+              </div>
+              
+              <button onClick={envoyerCleEnedis} style={{ ...s.button, ...(cleEnedisEnvoyee ? s.buttonPrimary : s.buttonSecondary), width: '100%', justifyContent: 'center', marginTop: '16px' }}>
+                {cleEnedisEnvoyee ? <><Icon name="check" size={16} /> Clé envoyée à Enedis</> : <><Icon name="send" size={16} /> Envoyer la clé de répartition à Enedis</>}
+              </button>
+            </div>
+          </div>
+
+          {/* Tarification */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(245, 158, 11, 0.2)' }}><Icon name="barChart" size={20} color="#f59e0b" /></div>
+              <div><div style={s.cardTitle}>Tarification et Prix Local</div><div style={s.cardSubtitle}>Comparaison avec le marché</div></div>
+            </div>
+            <div style={s.grid3}>
+              <div style={{ textAlign: 'center', padding: '20px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '12px' }}>
+                <div style={{ fontSize: '32px', fontWeight: '700', color: '#22c55e' }}>{params.prixKwh.toFixed(3)} €/kWh</div>
+                <div style={{ fontSize: '14px', color: '#94a3b8', marginTop: '4px' }}>Prix Energy Flow</div>
+                <div style={{ ...s.badge, ...s.badgeSuccess, marginTop: '12px', justifyContent: 'center' }}><Icon name="check" size={12} /> Voté par la DAO</div>
+              </div>
+              <div style={{ textAlign: 'center', padding: '20px', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '12px' }}>
+                <div style={{ fontSize: '32px', fontWeight: '700', color: '#ef4444' }}>-{calculs.economieVsReseau.toFixed(1)}%</div>
+                <div style={{ fontSize: '14px', color: '#94a3b8', marginTop: '4px' }}>vs Prix Réseau ({params.prixReseau.toFixed(2)} €)</div>
+              </div>
+              <div style={{ textAlign: 'center', padding: '20px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '12px' }}>
+                <div style={{ fontSize: '32px', fontWeight: '700', color: '#3b82f6' }}>+{calculs.gainVsOA.toFixed(0)}%</div>
+                <div style={{ fontSize: '14px', color: '#94a3b8', marginTop: '4px' }}>vs Prix OA ({params.prixOA.toFixed(2)} €)</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Flux Financiers - Prélèvements mensuels (Consommateurs + TOUS les abonnements) */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(59, 130, 246, 0.2)' }}><Icon name="wallet" size={20} color="#3b82f6" /></div>
+              <div><div style={s.cardTitle}>Prélèvements Mensuels</div><div style={s.cardSubtitle}>Énergie allouée + Commission + Abonnements (tous membres)</div></div>
+            </div>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '130px', borderColor: 'rgba(59, 130, 246, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Paiement énergie</div>
+                <div style={{ fontSize: '18px', fontWeight: '700', color: '#3b82f6' }}>{formatCurrency(calculs.montantBrutConso)}</div>
+              </div>
+              <div style={{ fontSize: '20px', color: '#64748b' }}>+</div>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '130px', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Commission ({params.commission}%)</div>
+                <div style={{ fontSize: '18px', fontWeight: '700', color: '#f59e0b' }}>{formatCurrency(calculs.commissionConso)}</div>
+              </div>
+              <div style={{ fontSize: '20px', color: '#64748b' }}>+</div>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '130px', borderColor: 'rgba(168, 85, 247, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Abonnements ({params.abonnement}€ × {calculs.totalMembres})</div>
+                <div style={{ fontSize: '18px', fontWeight: '700', color: '#a855f7' }}>{formatCurrency(calculs.abonnementsTotaux)}</div>
+                <div style={{ fontSize: '10px', color: '#64748b', marginTop: '4px' }}>{calculs.totalProducteurs} prod. + {calculs.totalConsommateurs} conso.</div>
+              </div>
+              <div style={s.flowArrow}><Icon name="arrowRight" size={24} /></div>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '130px', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(168, 85, 247, 0.2))' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Total prélevé</div>
+                <div style={{ fontSize: '18px', fontWeight: '700', color: '#e2e8f0' }}>{formatCurrency(calculs.montantTotalConso + calculs.abonnementsTotaux)}</div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div style={{ ...s.tierBox, textAlign: 'center', background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.1))', borderColor: 'rgba(34, 197, 94, 0.3)', padding: '16px 40px' }}>
+                <div style={{ fontSize: '14px', fontWeight: '600', color: '#22c55e' }}>CIRCLE MINT - Sous-compte PMO</div>
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
+                  <span style={{ fontSize: '14px', color: '#3b82f6' }}>EUR</span>
+                  <Icon name="refresh" size={20} color="#22c55e" />
+                  <span style={{ fontSize: '14px', color: '#22c55e' }}>EURC</span>
+                </div>
+                <div style={{ fontSize: '18px', fontWeight: '700', color: '#22c55e', marginTop: '8px' }}>{formatCurrency(calculs.montantTotalConso)} → {formatEURC(calculs.montantTotalConso)}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* DeFi */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="leaf" size={20} color="#22c55e" /></div>
+              <div><div style={s.cardTitle}>Intérêts DeFi et Action Locale Verte</div><div style={s.cardSubtitle}>Génération de rendements</div></div>
+            </div>
+            <div style={s.grid2}>
+              <div style={{ ...s.tierBox, borderColor: 'rgba(59, 130, 246, 0.3)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
+                  <div><div style={{ fontSize: '16px', fontWeight: '600', color: '#3b82f6' }}>Tier 1 Vault EURC</div><div style={{ fontSize: '12px', color: '#64748b' }}>Aave V3 - Base Network</div></div>
+                  <div style={{ ...s.badge, background: 'rgba(59, 130, 246, 0.2)', color: '#3b82f6' }}>{params.apyTier1}% APY</div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#94a3b8' }}>Capital déposé</span><span style={{ fontWeight: '600' }}>{formatEURC(calculs.capitalTier1)}</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#94a3b8' }}>Durée</span><span style={{ fontWeight: '600' }}>{params.dureePlacement} jours</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid rgba(59, 130, 246, 0.2)' }}><span style={{ color: '#3b82f6', fontWeight: '600' }}>Intérêts générés</span><span style={{ fontWeight: '700', color: '#3b82f6' }}>{formatEURC(calculs.rendementTier1)}</span></div>
+                </div>
+              </div>
+
+              <div style={{ ...s.tierBox, borderColor: 'rgba(168, 85, 247, 0.3)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
+                  <div>
+                    <div style={{ fontSize: '16px', fontWeight: '600', color: '#a855f7' }}>Tier 2 Safety Buffer EURC</div>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>{calculs.splitDetails.map((p, i) => <span key={p.nom}>{p.nom} ({p.apy}%){i < calculs.splitDetails.length - 1 ? ' / ' : ''}</span>)}</div>
+                  </div>
+                  <div style={{ ...s.badge, background: 'rgba(168, 85, 247, 0.2)', color: '#a855f7' }}>{calculs.apyTier2.toFixed(2)}% APY</div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#94a3b8' }}>Intérêts Tier 1</span><span style={{ fontWeight: '600' }}>{formatEURC(calculs.rendementTier1)}</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#94a3b8' }}>Part projet sécurisée</span><span style={{ fontWeight: '600', color: '#22c55e' }}>{formatEURC(calculs.partProjetSecurisee)}</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(168, 85, 247, 0.1)', padding: '8px', borderRadius: '6px' }}><span style={{ color: '#a855f7' }}>Capital Tier 2</span><span style={{ fontWeight: '700', color: '#a855f7' }}>{formatEURC(calculs.capitalTier2)}</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid rgba(168, 85, 247, 0.2)' }}><span style={{ color: '#a855f7', fontWeight: '600' }}>Intérêts Tier 2</span><span style={{ fontWeight: '700', color: '#a855f7' }}>{formatEURC(calculs.rendementTier2)}</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '20px', padding: '20px', background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(22, 163, 74, 0.1))', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Icon name="leaf" size={24} color="#22c55e" />
+                <div>
+                  <div style={{ fontSize: '16px', fontWeight: '600', color: '#22c55e' }}>{params.splitActionVerte}% des intérêts Tier 2 → Action Locale Verte</div>
+                  <div style={{ fontSize: '12px', color: '#64748b' }}>Financement projets environnementaux locaux</div>
+                </div>
+              </div>
+              <div style={{ fontSize: '28px', fontWeight: '700', color: '#22c55e' }}>{formatEURC(calculs.montantActionVerte)}</div>
+            </div>
+          </div>
+
+          {/* Flux Financiers Producteurs */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(245, 158, 11, 0.2)' }}><Icon name="sun" size={20} color="#f59e0b" /></div>
+              <div><div style={s.cardTitle}>Paiement Producteurs</div><div style={s.cardSubtitle}>Production totale ({formatNumber(calculs.productionTotale, 1)} MWh)</div></div>
+            </div>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '160px', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Paiement brut énergie</div>
+                <div style={{ fontSize: '20px', fontWeight: '700', color: '#f59e0b' }}>{formatCurrency(calculs.montantBrutProd)}</div>
+              </div>
+              <div style={{ fontSize: '20px', color: '#64748b' }}>−</div>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '160px', borderColor: 'rgba(239, 68, 68, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Commission ({params.commission}%)</div>
+                <div style={{ fontSize: '20px', fontWeight: '700', color: '#ef4444' }}>{formatCurrency(calculs.commissionProd)}</div>
+              </div>
+              <div style={s.flowArrow}><Icon name="arrowRight" size={24} /></div>
+              <div style={{ ...s.tierBox, flex: '1', minWidth: '160px', background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.1))', borderColor: 'rgba(34, 197, 94, 0.3)' }}>
+                <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Paiement net producteurs</div>
+                <div style={{ fontSize: '20px', fontWeight: '700', color: '#22c55e' }}>{formatCurrency(calculs.montantNetProd)}</div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '20px', padding: '16px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+                <div><span style={{ color: '#64748b' }}>Total commissions ({params.commission}%): </span><span style={{ fontWeight: '600', color: '#f59e0b' }}>{formatCurrency(calculs.revenusCommissions)}</span></div>
+                <div><span style={{ color: '#64748b' }}>Total abonnements ({params.abonnement}€ × {calculs.totalMembres}): </span><span style={{ fontWeight: '600', color: '#a855f7' }}>{formatCurrency(calculs.abonnementsTotaux)}</span></div>
+                <div><span style={{ color: '#64748b' }}>Revenus plateforme: </span><span style={{ fontWeight: '700', color: '#22c55e' }}>{formatCurrency(calculs.revenusCommissions + calculs.abonnementsTotaux)}</span></div>
+              </div>
+            </div>
+          </div>
+
+          {/* NFT */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(236, 72, 153, 0.2)' }}><Icon name="fileText" size={20} color="#ec4899" /></div>
+              <div><div style={s.cardTitle}>NFT Dynamiques et Transmission Enedis</div><div style={s.cardSubtitle}>Certificats CSRD / Green Taxonomy</div></div>
+            </div>
+            <div style={s.grid3}>
+              <div style={{ textAlign: 'center', padding: '16px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '10px' }}><div style={{ fontSize: '28px', fontWeight: '700', color: '#f59e0b' }}>{calculs.nftProducteurs}</div><div style={{ fontSize: '13px', color: '#64748b' }}>NFT Producteurs</div></div>
+              <div style={{ textAlign: 'center', padding: '16px', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '10px' }}><div style={{ fontSize: '28px', fontWeight: '700', color: '#3b82f6' }}>{calculs.nftConsommateurs}</div><div style={{ fontSize: '13px', color: '#64748b' }}>NFT Consommateurs</div></div>
+              <div style={{ textAlign: 'center', padding: '16px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '10px' }}><div style={{ fontSize: '28px', fontWeight: '700', color: '#22c55e' }}>{calculs.nftTotal}</div><div style={{ fontSize: '13px', color: '#64748b' }}>Total Certificats</div></div>
+            </div>
+          </div>
+
+          {/* Timeline */}
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="clock" size={20} color="#22c55e" /></div>
+              <div><div style={s.cardTitle}>Chronologie Paiement</div><div style={s.cardSubtitle}>{moisActuel}</div></div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', padding: '20px 0' }}>
+              <div style={{ position: 'absolute', top: '50%', left: '5%', right: '5%', height: '4px', background: 'rgba(34, 197, 94, 0.3)', borderRadius: '2px' }} />
+              {[
+                { label: 'Mois 1', sub: 'Collecte Linky', done: true },
+                { label: 'Mois 2 J1', sub: 'Vote DAO + Mint', done: true },
+                { label: 'Mois 2 J5', sub: 'Paiement conso', done: true },
+                { label: 'Mois 3 J5', sub: 'Paiement prod', done: false },
+                { label: 'Fin cycle', sub: 'EFT Brûlés', done: false, special: true }
+              ].map((step, idx) => (
+                <div key={idx} style={{ textAlign: 'center', zIndex: 1 }}>
+                  <div style={{ width: step.special ? '56px' : '48px', height: step.special ? '56px' : '48px', borderRadius: '50%', background: step.special ? 'linear-gradient(135deg, #ef4444, #dc2626)' : (step.done ? 'linear-gradient(135deg, #22c55e, #16a34a)' : 'rgba(30, 41, 35, 0.8)'), border: '3px solid #0a0f0d', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                    <Icon name={step.special ? 'flame' : (step.done ? 'check' : 'clock')} size={step.special ? 24 : 20} color={step.done || step.special ? '#fff' : '#64748b'} />
+                  </div>
+                  <div style={{ fontSize: '11px', fontWeight: '500', color: step.special ? '#ef4444' : (step.done ? '#22c55e' : '#64748b') }}>{step.label}</div>
+                  <div style={{ fontSize: '10px', color: '#64748b', marginTop: '4px' }}>{step.sub}</div>
+                  {step.special && <div style={{ fontSize: '12px', fontWeight: '700', color: '#ef4444', marginTop: '4px' }}>{formatNumber(calculs.eftBurnes)} EFT</div>}
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: '12px', padding: '12px 20px', background: 'linear-gradient(90deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.05))', borderRadius: '8px', display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: '14px', color: '#22c55e' }}>Délai paiement: <strong>{calculs.delaiPaiement} jours</strong></span>
+              <span style={{ fontSize: '13px', color: '#64748b' }}>vs 365j OA = <span style={{ color: '#22c55e' }}>-{calculs.reductionDelai}j</span></span>
+            </div>
+          </div>
+        </div>
+      );
+
+      const renderHistorique = () => (
+        <div style={s.card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="barChart" size={20} color="#22c55e" /></div>
+              <div><div style={s.cardTitle}>Historique des Validations</div><div style={s.cardSubtitle}>Cycles mensuels (EFT Mint = EFT Burn)</div></div>
+            </div>
+            <button onClick={exportCSV} style={{ ...s.button, ...s.buttonPrimary }}><Icon name="download" size={16} /> Exporter CSV</button>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={s.table}>
+              <thead>
+                <tr>
+                  <th style={s.th}>Mois</th>
+                  <th style={s.th}>Prod.</th>
+                  <th style={s.th}>Prix</th>
+                  <th style={s.th}>EFT Mint/Burn</th>
+                  <th style={s.th}>Pmt Conso</th>
+                  <th style={s.th}>Pmt Prod</th>
+                  <th style={s.th}>Int. T1</th>
+                  <th style={s.th}>Int. T2</th>
+                  <th style={s.th}>Act. Verte</th>
+                  <th style={s.th}>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {calculs.historique.map((h, idx) => (
+                  <tr key={idx}>
+                    <td style={{ ...s.td, borderRadius: '8px 0 0 8px', fontWeight: '600' }}>{h.mois}</td>
+                    <td style={s.td}>{formatNumber(h.production, 1)} MWh</td>
+                    <td style={{ ...s.td, color: '#f59e0b' }}>{h.prixKwh.toFixed(3)}€</td>
+                    <td style={{ ...s.td }}>
+                      <span style={{ color: '#22c55e' }}>{formatNumber(h.eft)}</span>
+                      <span style={{ color: '#64748b', margin: '0 4px' }}>=</span>
+                      <span style={{ color: '#ef4444' }}>{formatNumber(h.eft)}</span>
+                    </td>
+                    <td style={{ ...s.td, color: '#3b82f6' }}>{formatCurrency(h.paiementConso, 0)}</td>
+                    <td style={{ ...s.td, color: '#22c55e' }}>{formatCurrency(h.paiementProd, 0)}</td>
+                    <td style={{ ...s.td, color: '#3b82f6' }}>{formatCurrency(h.interetsTier1)}</td>
+                    <td style={{ ...s.td, color: '#a855f7' }}>{formatCurrency(h.interetsTier2)}</td>
+                    <td style={{ ...s.td, color: '#22c55e' }}>{formatCurrency(h.actionVerte)}</td>
+                    <td style={{ ...s.td, borderRadius: '0 8px 8px 0' }}><span style={{ ...s.badge, ...s.badgeSuccess }}><Icon name="check" size={12} /> OK</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ marginTop: '24px', padding: '20px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '12px', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '16px' }}>
+            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Production totale</div><div style={{ fontSize: '18px', fontWeight: '700', color: '#22c55e' }}>{formatNumber(calculs.historique.reduce((acc, h) => acc + h.production, 0), 1)} MWh</div></div>
+            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>EFT traités</div><div style={{ fontSize: '18px', fontWeight: '700', color: '#22c55e' }}>{formatNumber(calculs.historique.reduce((acc, h) => acc + h.eft, 0))}</div></div>
+            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Paiements conso</div><div style={{ fontSize: '18px', fontWeight: '700', color: '#3b82f6' }}>{formatCurrency(calculs.historique.reduce((acc, h) => acc + h.paiementConso, 0), 0)}</div></div>
+            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Intérêts T1+T2</div><div style={{ fontSize: '18px', fontWeight: '700', color: '#a855f7' }}>{formatCurrency(calculs.historique.reduce((acc, h) => acc + h.interetsTier1 + h.interetsTier2, 0))}</div></div>
+            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>Action Verte</div><div style={{ fontSize: '18px', fontWeight: '700', color: '#22c55e' }}>{formatCurrency(calculs.historique.reduce((acc, h) => acc + h.actionVerte, 0))}</div></div>
+          </div>
+        </div>
+      );
+
+      const renderConfiguration = () => (
+        <div>
+          <div style={s.card}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <div style={s.cardHeader}>
+                <div style={{ ...s.cardIcon, background: 'rgba(245, 158, 11, 0.2)' }}><Icon name="sun" size={20} color="#f59e0b" /></div>
+                <div><div style={s.cardTitle}>Configuration Producteurs</div></div>
+              </div>
+              <button onClick={addProducteur} style={{ ...s.button, ...s.buttonPrimary }}><Icon name="plus" size={16} /> Ajouter</button>
+            </div>
+            {producteurs.map((p) => (
+              <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: '12px', alignItems: 'center', padding: '16px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', marginBottom: '8px' }}>
+                <input type="text" value={p.nom} onChange={(e) => updateProducteur(p.id, 'nom', e.target.value)} style={s.input} />
+                <select value={p.type} onChange={(e) => updateProducteur(p.id, 'type', e.target.value)} style={s.select}>
+                  <option value="residentiel">Résidentiel</option><option value="commercial">Commercial</option>
+                </select>
+                <div style={{ position: 'relative' }}>
+                  <input type="number" value={p.production} onChange={(e) => updateProducteur(p.id, 'production', e.target.value)} style={{ ...s.input, paddingRight: '50px' }} step="0.1" min="0" />
+                  <span style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '12px' }}>MWh</span>
+                </div>
+                <button onClick={() => removeProducteur(p.id)} style={{ ...s.button, ...s.buttonDanger, padding: '10px' }} disabled={producteurs.length <= 1}><Icon name="trash" size={16} /></button>
+              </div>
+            ))}
+          </div>
+
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(59, 130, 246, 0.2)' }}><Icon name="users" size={20} color="#3b82f6" /></div>
+              <div><div style={s.cardTitle}>Configuration Consommateurs</div></div>
+            </div>
+            {consommateurs.map((c) => (
+              <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px', alignItems: 'center', padding: '16px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>{getIconForCategory(c.icon)}</div>
+                  <span style={{ fontWeight: '500' }}>{c.categorie}</span>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input type="number" value={c.nombre} onChange={(e) => updateConsommateur(c.id, 'nombre', e.target.value)} style={{ ...s.input, paddingRight: '70px' }} min="0" />
+                  <span style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '12px' }}>membres</span>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input type="number" value={c.consommation} onChange={(e) => updateConsommateur(c.id, 'consommation', e.target.value)} style={{ ...s.input, paddingRight: '50px' }} step="0.1" min="0" />
+                  <span style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '12px' }}>MWh</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(168, 85, 247, 0.2)' }}><Icon name="shield" size={20} color="#a855f7" /></div>
+              <div><div style={s.cardTitle}>Paramètres Globaux</div></div>
+            </div>
+            <div style={s.grid4}>
+              <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Prix kWh (€)</label><input type="number" value={params.prixKwh} onChange={(e) => updateParam('prixKwh', e.target.value)} style={s.input} step="0.001" min="0" /></div>
+              <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Abonnement (€/mois)</label><input type="number" value={params.abonnement} onChange={(e) => updateParam('abonnement', e.target.value)} style={s.input} step="0.5" min="0" /></div>
+              <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Commission (%)</label><input type="number" value={params.commission} onChange={(e) => updateParam('commission', e.target.value)} style={s.input} step="0.5" min="0" max="20" /></div>
+              <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Durée placement (jours)</label><input type="number" value={params.dureePlacement} onChange={(e) => updateParam('dureePlacement', e.target.value)} style={s.input} min="1" max="365" /></div>
+            </div>
+            
+            <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid rgba(34, 197, 94, 0.15)' }}>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: '#e2e8f0', marginBottom: '16px' }}>APY DeFi</div>
+              <div style={s.grid4}>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#3b82f6', marginBottom: '8px' }}>APY Tier 1 - Aave (%)</label><input type="number" value={params.apyTier1} onChange={(e) => updateParam('apyTier1', e.target.value)} style={s.input} step="0.1" min="0" /></div>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#a855f7', marginBottom: '8px' }}>APY Morpho (%) - 40%</label><input type="number" value={params.apyMorpho} onChange={(e) => updateParam('apyMorpho', e.target.value)} style={s.input} step="0.1" min="0" /></div>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#a855f7', marginBottom: '8px' }}>APY Fluid (%) - 30%</label><input type="number" value={params.apyFluid} onChange={(e) => updateParam('apyFluid', e.target.value)} style={s.input} step="0.1" min="0" /></div>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#a855f7', marginBottom: '8px' }}>APY Angle (%) - 30%</label><input type="number" value={params.apyAngle} onChange={(e) => updateParam('apyAngle', e.target.value)} style={s.input} step="0.1" min="0" /></div>
+              </div>
+              <div style={{ marginTop: '12px', padding: '12px', background: 'rgba(168, 85, 247, 0.1)', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ color: '#a855f7' }}>APY Tier 2 calculé</span>
+                  <span style={{ fontWeight: '700', color: '#a855f7', fontSize: '18px' }}>{calculs.apyTier2.toFixed(2)}%</span>
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                  Répartition: {calculs.splitDetails.map((p, i) => <span key={p.nom}>{p.nom} ({p.poids.toFixed(0)}%){i < calculs.splitDetails.length - 1 ? ' + ' : ''}</span>)}
+                  {calculs.splitDetails.length < 3 && <span style={{ color: '#f59e0b' }}> (protocoles à 0% redistribués)</span>}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid rgba(34, 197, 94, 0.15)' }}>
+              <div style={s.grid3}>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Split Action Verte (%)</label><input type="number" value={params.splitActionVerte} onChange={(e) => updateParam('splitActionVerte', e.target.value)} style={s.input} step="5" min="0" max="100" /></div>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Trésorerie initiale (€)</label><input type="number" value={params.tresorerieInitiale} onChange={(e) => updateParam('tresorerieInitiale', e.target.value)} style={s.input} min="0" /></div>
+                <div><label style={{ display: 'block', fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>Prix OA EDF (€/kWh)</label><input type="number" value={params.prixOA} onChange={(e) => updateParam('prixOA', e.target.value)} style={s.input} step="0.01" min="0" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div style={s.card}>
+            <div style={s.cardHeader}>
+              <div style={{ ...s.cardIcon, background: 'rgba(34, 197, 94, 0.2)' }}><Icon name="piggyBank" size={20} color="#22c55e" /></div>
+              <div><div style={s.cardTitle}>Résumé Trésorerie</div></div>
+            </div>
+            <div style={s.grid3}>
+              <div style={{ padding: '16px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', textAlign: 'center' }}><div style={{ fontSize: '12px', color: '#64748b', marginBottom: '4px' }}>Trésorerie initiale</div><div style={{ fontSize: '20px', fontWeight: '700', color: '#f59e0b' }}>{formatCurrency(params.tresorerieInitiale)}</div></div>
+              <div style={{ padding: '16px', background: 'rgba(30, 41, 35, 0.5)', borderRadius: '10px', textAlign: 'center' }}><div style={{ fontSize: '12px', color: '#64748b', marginBottom: '4px' }}>Commissions accumulées</div><div style={{ fontSize: '20px', fontWeight: '700', color: '#a855f7' }}>{formatCurrency(calculs.commissionsAccumulees)}</div></div>
+              <div style={{ padding: '16px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '10px', textAlign: 'center' }}><div style={{ fontSize: '12px', color: '#64748b', marginBottom: '4px' }}>Trésorerie disponible</div><div style={{ fontSize: '20px', fontWeight: '700', color: '#22c55e' }}>{formatCurrency(calculs.tresorerieDisponible)}</div></div>
+            </div>
+          </div>
+        </div>
+      );
+
+      return (
+        <div style={s.container}>
+          <header style={s.header}>
+            <div style={s.logo}>
+              <div style={s.logoIcon}><Icon name="zap" size={28} color="#ffffff" /></div>
+              <div><div style={s.logoText}>Energy Flow</div><div style={s.logoSubtext}>Decentralized Energy System</div></div>
+            </div>
+            <div style={s.tabs}>
+              <button onClick={() => setActiveTab('dashboard')} style={{ ...s.tab, ...(activeTab === 'dashboard' ? s.tabActive : {}) }}>Dashboard</button>
+              <button onClick={() => setActiveTab('historique')} style={{ ...s.tab, ...(activeTab === 'historique' ? s.tabActive : {}) }}>Historique</button>
+              <button onClick={() => setActiveTab('config')} style={{ ...s.tab, ...(activeTab === 'config' ? s.tabActive : {}) }}>Configuration</button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span style={{ fontSize: '14px', color: '#64748b' }}>Admin PMO</span>
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #22c55e, #16a34a)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '600', fontSize: '14px' }}>DP</div>
+            </div>
+          </header>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', padding: '12px 16px', background: 'rgba(34, 197, 94, 0.1)', borderRadius: '10px', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', animation: 'pulse 2s infinite' }} />
+            <span style={{ fontSize: '14px', color: '#22c55e' }}>Tous les systèmes opérationnels</span>
+            <span style={{ marginLeft: 'auto', fontSize: '13px', color: '#64748b' }}>{moisActuel}</span>
+          </div>
+
+          {activeTab === 'dashboard' && renderDashboard()}
+          {activeTab === 'historique' && renderHistorique()}
+          {activeTab === 'config' && renderConfiguration()}
+
+          <footer style={{ marginTop: '40px', paddingTop: '24px', borderTop: '1px solid rgba(34, 197, 94, 0.15)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: '#64748b' }}>
+            <div>Energy Flow © 2025</div>
+            <div>Base Network • Aave V3 • Circle EURC</div>
+            <div>Soutenance Alyra - Décembre 2025</div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<EnergyFlowSimulator />, document.getElementById('root'));
+  </script>
+</body>
+</html>
